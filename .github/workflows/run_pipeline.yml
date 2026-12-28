@@ -38,20 +38,74 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Set up Node.js (for yt-dlp JS challenges)
+      - name: Set up Node.js 22 (for yt-dlp JS & bgutil PO-Token server)
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
-      - name: Install system FFmpeg & lightweight deps
+      - name: Install system FFmpeg & Python deps
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core curl tar unzip
           pip install --quiet --upgrade pip
           pip install --quiet -r requirements.txt
 
-      - name: Show disk space before run
-        run: df -h /
+      - name: Start bgutil YouTube PO-Token Server (127.0.0.1:4416)
+        continue-on-error: true
+        run: |
+          set -e
+          mkdir -p /tmp/bgutil
+          cd /tmp/bgutil
+          git clone --depth 1 https://github.com/Brainicism/bgutil-ytdlp-pot-provider.git src
+          cd src/server
+          npm ci --silent || npm install --silent
+          npx tsc || npm run build || true
+          nohup node build/main.js --port 4416 > /tmp/bgutil.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:4416/ping >/dev/null 2>&1 || nc -z 127.0.0.1 4416 >/dev/null 2>&1; then
+              echo "✅ bgutil PO-Token server ready on 127.0.0.1:4416"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "⚠️ bgutil server did not respond on 4416 (log tail):"
+          tail -n 20 /tmp/bgutil.log || true
+
+      - name: Start Cloudflare WARP SOCKS5 Proxy (wgcf + wireproxy on 127.0.0.1:1080)
+        continue-on-error: true
+        run: |
+          set -e
+          mkdir -p /tmp/warp
+          cd /tmp/warp
+          WGCF_URL=$(curl -sL https://api.github.com/repos/ViRb3/wgcf/releases/latest | python3 -c "import sys,json; a=json.load(sys.stdin).get('assets',[]); print(next((x['browser_download_url'] for x in a if 'linux_amd64' in x['name']), ''))")
+          WP_URL=$(curl -sL https://api.github.com/repos/whyvl/wireproxy/releases/latest | python3 -c "import sys,json; a=json.load(sys.stdin).get('assets',[]); print(next((x['browser_download_url'] for x in a if 'linux_amd64' in x['name'] and x['name'].endswith('.tar.gz')), ''))")
+          echo "Downloading wgcf & wireproxy..."
+          curl -fsSL "$WGCF_URL" -o wgcf
+          chmod +x wgcf
+          curl -fsSL "$WP_URL" -o wireproxy.tar.gz
+          tar -xzf wireproxy.tar.gz
+          chmod +x wireproxy
+          ./wgcf register --accept-tos
+          ./wgcf generate
+          cp wgcf-profile.conf wp.conf
+          printf '\n[Socks5]\nBindAddress = 127.0.0.1:1080\n' >> wp.conf
+          nohup ./wireproxy -c wp.conf > /tmp/wireproxy.log 2>&1 &
+          for i in $(seq 1 15); do
+            if WARP_IP=$(curl -sf --max-time 6 --socks5-hostname 127.0.0.1:1080 https://api.ipify.org); then
+              echo "✅ Cloudflare WARP connected! Exit IP: $WARP_IP"
+              echo "WARP_SOCKS_PROXY=socks5://127.0.0.1:1080" >> "$GITHUB_ENV"
+              echo "WARP_LAST_IP=$WARP_IP" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "⚠️ wireproxy did not come up (log tail):"
+          tail -n 20 /tmp/wireproxy.log || true
+
+      - name: Show disk space & network status before run
+        run: |
+          df -h /
+          echo "WARP_SOCKS_PROXY=${WARP_SOCKS_PROXY:-OFF}"
 
       - name: Execute The Underworld Tapes pipeline
         run: |
@@ -59,6 +113,9 @@ jobs:
           cd work
           python -u ../run_pipeline.py
 
-      - name: Clean temporary media files
+      - name: Stop helper daemons & clean temporary media files
         if: always()
-        run: rm -rf work/output work/*.mp4 work/*.part work/*.png work/*.jpg work/*.json
+        run: |
+          pkill -f wireproxy || true
+          pkill -f "build/main.js" || true
+          rm -rf work/output work/*.mp4 work/*.part work/*.png work/*.jpg work/*.json /tmp/warp /tmp/bgutil
