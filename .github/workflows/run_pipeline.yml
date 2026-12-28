@@ -1,0 +1,64 @@
+name: Run The Underworld Tapes
+
+# Manual / Cloudflare Worker trigger ONLY (zero schedule/cron per user request)
+on:
+  workflow_dispatch:
+    inputs:
+      video_count:
+        description: "Number of videos to process in this run"
+        required: false
+        default: "3"
+
+concurrency:
+  group: underworld-tapes-cloud
+  cancel-in-progress: false
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      PYTHONUNBUFFERED: "1"
+      PYTHONUTF8: "1"
+      LOCAL_PC_MODE: "0"
+      FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+      FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+      GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
+      ALERT_GMAIL: ${{ secrets.ALERT_GMAIL }}
+      ALERT_GMAIL_PASS: ${{ secrets.ALERT_GMAIL_PASS }}
+      YT_COOKIES_TXT: ${{ secrets.YT_COOKIES_TXT }}
+      UNDERWORLD_DAILY_COUNT: ${{ inputs.video_count || '3' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js (for yt-dlp JS challenges)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install system FFmpeg & lightweight deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install --quiet --upgrade pip
+          pip install --quiet -r requirements.txt
+
+      - name: Show disk space before run
+        run: df -h /
+
+      - name: Execute The Underworld Tapes pipeline
+        run: |
+          mkdir -p work
+          cd work
+          python -u ../run_pipeline.py
+
+      - name: Clean temporary media files
+        if: always()
+        run: rm -rf work/output work/*.mp4 work/*.part work/*.png work/*.jpg work/*.json

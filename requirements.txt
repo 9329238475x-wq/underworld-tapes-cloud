@@ -1,0 +1,8 @@
+yt-dlp[default]
+yt-dlp-ejs
+bgutil-ytdlp-pot-provider
+pytubefix
+requests[socks]
+python-dotenv
+youtube-transcript-api
+pillow

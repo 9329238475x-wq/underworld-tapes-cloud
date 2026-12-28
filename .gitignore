@@ -1,0 +1,8 @@
+work/
+output/
+*.mp4
+*.part
+*.wav
+*.jpg
+*.png
+cookies.txt
