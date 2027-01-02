@@ -477,36 +477,10 @@ def get_candidate_videos(target_channels, posted_history=None):
     candidates = []
 
     CHANNEL_FEED_IDS = {
-        'https://www.youtube.com/@ianbickCT': 'UCRvVklIft6DMelVW18M0oBw',
-        'https://www.youtube.com/@CourtTV': 'UCo5E9pEhK_9kWG7-5HHcyRg',
-        'https://www.youtube.com/@LawAndCrime': 'UCz8K1occVvDTYDfFo7N5EZw',
-        'https://www.youtube.com/@InsideTrueCrime': 'UC3_qYh4foNgVXI7NzcuxlCA',
-        'https://www.youtube.com/@ShawnRyanShowOfficial': 'UCkoujZQZatbqy4KGcgjpVxQ',
-        'https://www.youtube.com/@MichaelFranzese': 'UC4xuh0pSLRLhzWGUnpOlvXw',
-        'https://www.youtube.com/@officialsammythebull': 'UC2qsQ8pUNhhANzMIy6kha2w',
-        'https://www.youtube.com/@JulianDorey': 'UC0A-v_DL-h76F75xik8h03Q',
-        'https://www.youtube.com/@vladtv': 'UCg7lal8IC-xPyKfgH4rdUcA',
         'https://www.youtube.com/@EWUBodycam': 'UCRmnt09hfWo6hD574tLVVDQ',
         'https://www.youtube.com/@CodeBlueCam': 'UCCKkuXux09y-TCg-BQxCjNA',
-        'https://www.youtube.com/@KendallRae': 'UCKBaL17hXLGJvi2KZKpja5w',
-        'https://www.youtube.com/@ThatChapter': 'UCL44k-cLrlsdr7PYuMU4yIw',
         'https://www.youtube.com/@PoliceActivity': 'UCXMYxKMh3prxnM_4kYZuB3g',
-        'https://www.youtube.com/@RealStories': 'UCu4XcDBdnZkV6-5z2f16M0g',
-        'https://www.youtube.com/@MurdermenPod': 'UCNQrhG9gLTjwJQl91kYheDA',
-        'https://www.youtube.com/@TrueCrimeCentral': 'UCFkFUrV28yy4kpg9b6LNhuQ',
-        'https://www.youtube.com/@TheInfographicsShow': 'UCfdNM3NAhaBOXCafH7krzrA',
-        'https://www.youtube.com/@SoftWhiteUnderbelly': 'UCCvcd0FYi58LwyTQP9LITpA',
-        'https://www.youtube.com/@AETV': 'UCNIFiHaLZkYASaWDdkC1njg',
-        'https://www.youtube.com/@shaunattwoodOFFICIAL': 'UC0pdktx9M6EcOsRg5LdLlXg',
-        'https://www.youtube.com/@dannyjones': 'UCbtV5L8TVB0zQ9khThGApLw',
-        'https://www.youtube.com/@FreshOutSeries': 'UCTsGL6oeAKi4lHIMfWwkcyA',
-        'https://www.youtube.com/@ThisIsMonsters': 'UC43NNGKNN6I3KqT963L6o6Q',
         'https://www.youtube.com/@AuditTheAudit': 'UCc-0YpRpqgA5lPTpSQ5uo-Q',
-        'https://www.youtube.com/@TheCasualCriminalist': 'UCp1tsmksyf6TgKFMdt8-05Q',
-        'https://www.youtube.com/@theconnectpod': 'UCU69IWUT8m_qPT01AbelXiA',
-        'https://www.youtube.com/@DireTrip': 'UCZKugeKmwAyfJre4pOUsqQA',
-        'https://www.youtube.com/@MrBallen': 'UCtPrkXdtCM5DACLufB9jbsA',
-        'https://www.youtube.com/@CoffeehouseCrime': 'UCcUf33cEPky2GiWBgOP-jQA'
     }
 
     def fetch_channel_feed(ch_url):
@@ -1166,36 +1140,10 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
 TARGET_CHANNELS = [
-    'https://www.youtube.com/@ianbickCT/videos',
-    'https://www.youtube.com/@CourtTV/videos',
-    'https://www.youtube.com/@LawAndCrime/videos',
-    'https://www.youtube.com/@InsideTrueCrime/videos',
-    'https://www.youtube.com/@ShawnRyanShowOfficial/videos',
-    'https://www.youtube.com/@MichaelFranzese/videos',
-    'https://www.youtube.com/@officialsammythebull/videos',
-    'https://www.youtube.com/@JulianDorey/videos',
-    'https://www.youtube.com/@vladtv/videos',
     'https://www.youtube.com/@EWUBodycam/videos',
     'https://www.youtube.com/@CodeBlueCam/videos',
-    'https://www.youtube.com/@KendallRae/videos',
-    'https://www.youtube.com/@ThatChapter/videos',
     'https://www.youtube.com/@PoliceActivity/videos',
-    'https://www.youtube.com/@RealStories/videos',
-    'https://www.youtube.com/@MurdermenPod/videos',
-    'https://www.youtube.com/@TrueCrimeCentral/videos',
-    'https://www.youtube.com/@TheInfographicsShow/videos',
-    'https://www.youtube.com/@SoftWhiteUnderbelly/videos',
-    'https://www.youtube.com/@AETV/videos',
-    'https://www.youtube.com/@shaunattwoodOFFICIAL/videos',
-    'https://www.youtube.com/@dannyjones/videos',
-    'https://www.youtube.com/@FreshOutSeries/videos',
-    'https://www.youtube.com/@ThisIsMonsters/videos',
     'https://www.youtube.com/@AuditTheAudit/videos',
-    'https://www.youtube.com/@TheCasualCriminalist/videos',
-    'https://www.youtube.com/@theconnectpod/videos',
-    'https://www.youtube.com/@DireTrip/videos',
-    'https://www.youtube.com/@MrBallen/videos',
-    'https://www.youtube.com/@CoffeehouseCrime/videos'
 ]
 
 FB_PAGE_ID = os.environ.get("FB_PAGE_ID", "")
