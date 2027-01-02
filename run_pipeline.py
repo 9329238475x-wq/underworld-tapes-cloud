@@ -638,19 +638,43 @@ def get_facebook_posted_history(page_id, page_token):
             for ytid in re.findall(r'(?:v=|youtu\.be/|shorts/)([a-zA-Z0-9_-]{11})', d):
                 posted_history.add(ytid.lower())
     try:
-        url = f"https://graph.facebook.com/v20.0/{page_id}/videos?fields=id,title,description&limit=250&access_token={page_token}"
-        r = requests.get(url, timeout=20)
-        data = r.json().get('data', []) if r.status_code == 200 else []
+        # Follow Graph API paging.next so ALL live + scheduled videos (past 100!) stay in duplicate guard
+        data = []
+        next_url = f"https://graph.facebook.com/v20.0/{page_id}/videos?fields=id,title,description&limit=100&access_token={page_token}"
+        for _ in range(10):
+            if not next_url:
+                break
+            r = requests.get(next_url, timeout=20)
+            if r.status_code != 200:
+                break
+            payload = r.json()
+            batch = payload.get('data', [])
+            if not batch:
+                break
+            data.extend(batch)
+            next_url = (payload.get('paging') or {}).get('next')
         for item in data:
             _ingest_text(item.get('title', ''), item.get('description', ''))
-        sch_u = f"https://graph.facebook.com/v20.0/{page_id}/scheduled_posts?fields=id,message,scheduled_publish_time&limit=100&access_token={page_token}"
-        sch_r = requests.get(sch_u, timeout=20)
-        sch_data = sch_r.json().get('data', []) if sch_r.status_code == 200 else []
+
+        sch_data = []
+        sch_next = f"https://graph.facebook.com/v20.0/{page_id}/scheduled_posts?fields=id,message,scheduled_publish_time&limit=100&access_token={page_token}"
+        for _ in range(5):
+            if not sch_next:
+                break
+            sch_r = requests.get(sch_next, timeout=20)
+            if sch_r.status_code != 200:
+                break
+            sch_payload = sch_r.json()
+            sch_batch = sch_payload.get('data', [])
+            if not sch_batch:
+                break
+            sch_data.extend(sch_batch)
+            sch_next = (sch_payload.get('paging') or {}).get('next')
         for sv in sch_data:
             msg = sv.get('message', '') or ''
             first_line = msg.splitlines()[0] if msg else ''
             _ingest_text(first_line, msg)
-        print(f"✓ Found {len(data)} live + {len(sch_data)} scheduled Facebook videos ({len(posted_history)} keys).")
+        print(f"✓ Found {len(data)} live + {len(sch_data)} scheduled Facebook videos ({len(posted_history)} keys, full pagination).")
     except Exception as e:
         print(f"⚠️ Warning fetching FB history: {e}")
     return posted_history
@@ -722,7 +746,7 @@ def is_video_already_posted(v_url, v_title, posted_history):
     vt_clean = re.sub(r'[^a-zA-Z0-9 ]', '', v_title.lower()).strip()
     for entry in posted_history:
         entry_clean = re.sub(r'[^a-zA-Z0-9 ]', '', entry).strip()
-        if vt_clean and len(vt_clean) > 8 and (vt_clean in entry_clean or entry_clean in vt_clean):
+        if vt_clean and len(vt_clean) > 8 and len(entry_clean) > 8 and (vt_clean in entry_clean or entry_clean in vt_clean):
             return True
         if vid_id and vid_id.lower() in entry:
             return True
